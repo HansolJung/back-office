@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html
+  lang="en"
+  xmlns:th="http://www.thymeleaf.org"
+  xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+  layout:decorate="~{layout/main_layout}"
+>
+<th:block layout:fragment="css">
+    <link rel="stylesheet" href="/css/notice/list.css">
+  </th:block>
+<div layout:fragment="content">
+    <main class="container">
+        <section class="contents">
+            <header class="text-center">
+                <h2>게시글 리스트</h2>
+            </header>
+            <section class="sch-box">
+                <ul class="sch-list">
+                    <li class="ms-auto">
+                        <button type="button" class="btn btn-primary" onclick="goCreateForm()">등록</button>
+                    </li>
+                </ul>
+            </section>
+            <section class="table-list">
+                <input type="hidden" id="page" name="page" th:value="${data.page}">
+                <input type="hidden" id="size" name="size" value="10">
+                <table class="notice-table">
+                    <colgroup>
+                        <col style="width: 10%;"/>
+                        <col style="width: 30%;"/>
+                        <col style="width: 20%;"/>
+                        <col style="width: 10%;"/>
+                        <col style="width: 15%;"/>
+                        <col style="width: 15%;"/>
+                    </colgroup>
+                    <thead class="dark">
+                        <tr>
+                            <th>번호</th>
+                            <th>제목</th>
+                            <th>글쓴이</th>
+                            <th>조회수</th>
+                            <th>등록일</th>
+                            <th>수정일</th>
+                        </tr>
+                    </thead>
+                    <tbody id="noticeTbody">
+                        <tr th:each="item : ${data.content}">
+                            <td th:text="${item.noId}"></td>
+                            <td>
+                                <a href="javascript:void(0)" 
+                                    th:onclick="goDetail([[${item.noId}]])" th:text="${item.title}"></a>
+                            </td>
+                            <td th:text="${item.writer}"></td>
+                            <td th:text="${item.readCount}"></td>
+                            <td th:text="${#temporals.format(item.createDate, 'yyyy-MM-dd HH:mm:ss')}"></td>
+                            <td th:text="${#temporals.format(item.updateDate, 'yyyy-MM-dd HH:mm:ss')}"></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+            <section>
+                <nav aria-label="Page navigation example">
+					<ul class="pagination justify-content-center" id="pageArea" th:utext="${data.pageHTML}"> 
+                    </ul>
+				</nav>
+            </section>
+        </section>
+    </main>
+    <script>
+
+        // 페이지 이동하기
+        function movePage(page) {
+            $('#page').val(page);
+            getData();
+        }
+
+        // 게시글 등록 폼으로 이동하기
+        function goCreateForm() {
+            location.href = '/notice/create/form';
+        }
+
+        // API 를 호출할 때 같이 보낼 pageable 객체 만들기
+        function makeParam() {
+            return {
+                page: $('#page').val(),
+                size: $('#size').val(),
+            }
+        }
+
+        // API 호출해서 게시글 리스트 데이터 받아오기
+        async function getData() {
+            const res = await axios.get('/api/v1/notice/list', { params: makeParam() });
+            drawList(res.data);
+        }
+
+        const columns = ['noId', 'title', 'writer', 'readCount', 'createDate', 'updateDate'];
+
+        // 게시글 리스트 그리기
+        function drawList(data) {
+            const noticeTbody = $('#noticeTbody');
+            const pageArea = $('#pageArea');
+
+            noticeTbody.empty();
+            pageArea.empty();
+
+            $.each(data.content, (index, obj)=>{
+                
+                const tr = $('<tr></tr>');
+
+                let contents = '';
+                for (let key of columns) {  // 위에서 만든 columns 배열 순회
+                    contents = '';
+                    const td = $('<td></td>');
+
+                    if (key === 'title') {  // 만약 columns 의 값이 title 이라면...
+                        const aTag = $('<a href="javascript:void(0)"></a>');    // 링크를 붙인다
+                        aTag.on('click', ()=> goDetail(obj['noId']));    // click 이벤트 부여. a 태그를 클릭하면 goDetail 함수를 호출하도록 설정.
+                        aTag.text(obj[key]);    
+                        contents = aTag;
+                    } else {
+                        contents = obj[key];
+                    }
+
+                    td.append(contents);
+                    tr.append(td);
+                }
+                noticeTbody.append(tr);
+            });
+
+            pageArea.append(data.pageHTML);
+        }
+
+        // 상세 페이지로 이동하기
+        const goDetail = (noId)=>{
+            location.href = `/notice/detail/${noId}`;
+        }
+
+    </script>
+</div>
+</html>
